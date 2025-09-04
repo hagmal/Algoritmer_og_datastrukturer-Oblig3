@@ -1,0 +1,379 @@
+import java.util.*;
+
+public class SøkeBinærTre<T>  implements Beholder<T> {
+
+    // En del kode er ferdig implementert, hopp til linje 91 for Oppgave 1
+
+    private static final class Node<T> { // En indre nodeklasse
+        private T verdi; // Nodens verdi
+        private Node<T> venstre, høyre, forelder; // barn og forelder
+
+        // Konstruktører
+        private Node(T verdi, Node<T> v, Node<T> h, Node<T> f) {
+            this.verdi = verdi;
+            venstre = v; høyre = h; forelder = f;
+        }
+        private Node(T verdi, Node<T> f) {
+            this(verdi, null, null, f);
+        }
+
+        @Override
+        public String toString() {return verdi.toString();}
+    } // class Node
+
+    private final class SBTIterator implements Iterator<T> {
+        Node<T> neste;
+        public SBTIterator() {
+            neste = førstePostorden(rot);
+        }
+
+        public boolean hasNext() {
+            return (neste != null);
+        }
+
+        public T next() {
+            Node<T> denne = neste;
+            neste = nestePostorden(denne);
+            return denne.verdi;
+        }
+    }
+
+    public Iterator<T> iterator() {
+        return new SBTIterator();
+    }
+
+    private Node<T> rot;
+    private int antall;
+    private int endringer;
+
+    private final Comparator<? super T> comp;
+
+    public SøkeBinærTre(Comparator<? super T> c) {
+        rot = null; antall = 0;
+        comp = c;
+    }
+
+    public boolean inneholder(T verdi) {
+        if (verdi == null) return false;
+
+        Node<T> p = rot;
+        while (p != null) {
+            int cmp = comp.compare(verdi, p.verdi);
+            if (cmp < 0) p = p.venstre;
+            else if (cmp > 0) p = p.høyre;
+            else return true;
+        }
+        return false;
+    }
+
+    public int antall() { return antall; }
+
+    public String toStringPostOrder() {
+        if (tom()) return "[]";
+
+        StringJoiner s = new StringJoiner(", ", "[", "]");
+
+        Node<T> p = førstePostorden(rot);
+        while (p != null) {
+            s.add(p.verdi.toString());
+            p = nestePostorden(p);
+        }
+
+        return s.toString();
+    }
+
+    public boolean tom() { return antall == 0; }
+
+    // Oppgave 1
+    public boolean leggInn(T verdi) {
+        Objects.requireNonNull(verdi, "Ikke lov med null-verdier");
+
+        // Oppretter to variabler:
+        // NåværendeNode starter i roten, forelder starter som null
+        Node<T> nåværendeNode = rot, forelder = null;
+        // Variabel som passer på resultatet av sammenligning mellom verdier
+        int sammenligning = 0;
+
+        // Løkke for å finne riktig plass i treet
+        while (nåværendeNode != null) {
+            // Oppdaterer forelder til å være den siste noden som ble besøkt
+            forelder = nåværendeNode;
+            // Sammenligner verdien som skal settes inn med verdien i nåværende node
+            sammenligning = comp.compare(verdi, nåværendeNode.verdi);
+            // Går til venstre hvis verdien er mindre enn i nåværende node, ellers gå til høyre
+            nåværendeNode = sammenligning < 0 ? nåværendeNode.venstre : nåværendeNode.høyre;
+        }
+
+        // Oppretter en ny node
+        Node<T> nyNode = new Node<>(verdi, forelder);
+
+        // Hvis forelder er null er treet tomt
+        if (forelder == null) {
+            // Ny node blir rotnode
+            rot = nyNode;
+        } // Hvis verdien er mindre enn forelder
+        else if (sammenligning < 0) {
+            // Setter den nye noden som venstre barn
+            forelder.venstre = nyNode;
+        } // Hvis verdien er større eller lik forelderen
+        else {
+            // Setter den nye noden som høyre barn
+            forelder.høyre = nyNode;
+        }
+        antall++;
+        endringer++;
+        return true;
+    }
+
+
+    // Oppgave 2
+    public int antall(T verdi){
+        // Hvis verdi er null, returneres 0
+        if (verdi == null) return 0;
+
+        // Starter fra rotnoden
+        Node<T> nåværendeNode = rot;
+        // Teller hvor mange ganger verdien finnes, evt. 0 hvis den ikke finnes
+        int antallForekomster = 0;
+
+        // Løkka går gjennom treet
+        while (nåværendeNode != null) {
+            // Sammenligner verdien som letes etter med nåværende node sin verdi
+            int sammenligning = comp.compare(verdi, nåværendeNode.verdi);
+
+            // Hvis verdien er lik nodens verdi
+            if (sammenligning == 0) {
+                // Øker teller med en
+                antallForekomster++;
+                // Fortsetter letingen til høyre
+                nåværendeNode = nåværendeNode.høyre;
+            }
+            // Hvis verdien er mindre enn nodens verdi
+            else if (sammenligning < 0) {
+                // Gå til venstre (venstre subtre)
+                nåværendeNode = nåværendeNode.venstre;
+            }
+            // Hvis verdien er større enn nodens verdi
+            else {
+                // Gå til høyre (høyre subtre)
+                nåværendeNode = nåværendeNode.høyre;
+            }
+        }
+        return antallForekomster;
+    }
+
+    // Oppgave 3
+    private Node<T> førstePostorden(Node<T> p) {
+        // Går så langt ned i treet som mulig,
+        // så lenge det finnes et venstre eller høyre barn
+        while (p.venstre != null || p.høyre != null) {
+            // Hvis venstre barn finnes
+            if (p.venstre != null) {
+                // Gå til venstre
+                p = p.venstre;
+            }
+            // Hvis venstre barn ikke finnes (kun høyre)
+            else {
+                // gå til høyre
+                p = p.høyre;
+
+            }
+        }
+        // Når man har nådd en bladnode, returneres denne noden
+        return p;
+    }
+
+    // Metode som returnerer noden etter p i postorden
+    private Node<T> nestePostorden(Node<T> p) {
+        //Hvis p er siste node, returneres null (er da roten)
+        if (p.forelder == null) {
+            return null;
+        }
+        // Setter variabelen forelder til forelderen til noden p
+        Node<T> forelder = p.forelder;
+
+        // Sjekker om man har et høyre søsken og som ikke er p
+        if (forelder.høyre != null && forelder.høyre != p) {
+            // Hvis p er venstre barn, og et høyre barn finnes, gå til høyre barn
+            // Deretter finn første node i postorden fra det høyre barnet
+            return førstePostorden(forelder.høyre);
+        }
+        // Returnerer forelder
+        return forelder;
+    }
+
+    // Oppgave 4
+    public void postOrden(Oppgave<? super T> oppgave) {
+        // Finner den første noden i postorden-rekkefølge
+        Node<T> p = førstePostorden(rot);
+
+        // Går gjennom alle nodene i post-ordenrekkefølge
+        while (p != null) {
+            // Utfører oppgaven på den nåvørende noden
+            oppgave.utførOppgave(p.verdi);
+            // Går videre til neste node i postorden-rekkefølge
+            p = nestePostorden(p);
+        }
+    }
+
+    public void postOrdenRekursiv(Oppgave<? super T> oppgave) {
+        postOrdenRekursiv(rot, oppgave); // Ferdig implementert
+    }
+
+    private void postOrdenRekursiv(Node<T> p, Oppgave<? super T> oppgave) {
+        // Sjekker om venstre barn eksisterer
+        if (p.venstre != null) {
+            // Hvis den eksisterer, kaller metoden igjen for å gå gjennom venstre subtre
+            postOrdenRekursiv(p.venstre, oppgave);
+        }
+        // Sjekker om høyre barn eksisterer
+        if (p.høyre != null) {
+            // Hvis den eksisterer, kaller metoden igjen for å gå gjennom høyre subtre
+            postOrdenRekursiv(p.høyre, oppgave);
+        }
+        // Når begge subtrær er gått gjennom, utføres oppgaven på nåværende node
+        oppgave.utførOppgave(p.verdi);
+    }
+
+    // Oppgave 5
+    public boolean fjern(T verdi) {
+        // Starter ved roten med to pekere;
+        // Forelder for å holde styr på forelderen til nåværende node
+        Node<T> forelder = null;
+        // NåværendeNode for å finne noden som skal fjernes
+        Node<T> nåværendeNode = rot;
+
+        // Søker gjennom treet etter noden som skal fjernes
+        while (nåværendeNode != null) {
+            // Sammenligner verdi med nåværendeNode sin verdi
+            int sammenligning = comp.compare(verdi, nåværendeNode.verdi);
+            // Hvis verdien er mindre, gå til venstre
+            if (sammenligning < 0) {
+                forelder = nåværendeNode;
+                nåværendeNode = nåværendeNode.venstre;
+            }
+            // Hvis verdien er større, gå til høyre
+            else if (sammenligning > 0) {
+                forelder = nåværendeNode;
+                nåværendeNode = nåværendeNode.høyre;
+            }
+            // Hvis verdien er lik, brytes løkken fordi noden er funnet
+            // Bruker hjelpemetoden fjernNode til å fjerne noden
+            else {
+                fjernNode(nåværendeNode, forelder);
+                antall--;
+                endringer++;
+                return true;
+            }
+        } return false; // Verdien ble ikke funnet
+    }
+
+    // Hjelpemetode for å fjerne node
+    private void fjernNode(Node<T> nåværendeNode, Node<T> forelder) {
+        // NODEN HAR INGEN BARN
+        if (nåværendeNode.venstre == null && nåværendeNode.høyre == null) {
+            // Hvis noden er rotnoden, sett rotnoden til null
+            if (forelder == null) {
+                rot = null;
+            }
+            // Hvis noden er venstre barn av forelder, sett venstrepeker til null
+            else if (forelder.venstre == nåværendeNode) {
+                forelder.venstre = null;
+            }
+            // Hvis noden er høyre barn av forelder, sett høyre til null
+            else {
+                forelder.høyre = null;
+            }
+
+            // NODEN HAR ETT BARN (venstrebarn)
+        } else if (nåværendeNode.høyre == null) {
+            // Hvis noden er rotnoden, sett roten til venstre barnet
+            if (forelder == null) {
+                rot = nåværendeNode.venstre;
+                rot.forelder = null; // rotens forelder settes til null
+            }
+            // Hvis noden er venstre barn
+            else if (forelder.venstre == nåværendeNode) {
+                forelder.venstre = nåværendeNode.venstre; // Kobler forelder til venstre barn
+                nåværendeNode.venstre.forelder = forelder; // Oppdaterer barnets forelder
+            }
+            // Hvis noden er høyre barn
+            else {
+                forelder.høyre = nåværendeNode.venstre; // Koble forelder til venstre barn
+                nåværendeNode.venstre.forelder = forelder; //Oppdater barnets forelder
+            }
+            // Nullstiller venstre barnet til nåværende node
+            nåværendeNode.venstre = null;
+        }
+
+        // NODEN HAR ETT BARN (høyrebarn)
+        else if (nåværendeNode.venstre == null) {
+            // Hvis noden er rotnoden, sett roten til høyre barn
+            if (forelder == null) {
+                rot = nåværendeNode.høyre;
+                rot.forelder = null; // Oppdaterer rotens forelder
+            }
+            // Hvis noden er venstre barn
+            else if (forelder.venstre == nåværendeNode) {
+                forelder.venstre = nåværendeNode.høyre; // Koble forelder til høyre barn
+                nåværendeNode.høyre.forelder = forelder; // Oppdater barnets forelder
+            }
+            // Hvis noden er høyre barn
+            else {
+                forelder.høyre = nåværendeNode.høyre; // Koble forelder til høyre barnet
+                nåværendeNode.høyre.forelder = forelder; // Oppdaterer barnets forelder
+            }
+        }
+        // NODEN HAR TO BARN
+        else {
+            // Finner minste noden i høyre subtre
+            Node<T> minstNode = nåværendeNode.høyre;
+            // Forelder til den minste noden
+            Node<T> minstNodeForelder = nåværendeNode;
+
+            // Går til venstre for å finne den minste noden
+            while (minstNode.venstre != null) {
+                minstNodeForelder = minstNode; // Oppdaterer forelder
+                minstNode = minstNode.venstre; // Går til venstre
+            }
+            // Bytt verdien til nåværende node med verdien til minste noden
+            nåværendeNode.verdi = minstNode.verdi;
+            // Fjerner den minste noden
+            fjernNode(minstNode, minstNodeForelder);
+        }
+    }
+
+    public int fjernAlle(T verdi) {
+        // Teller antall fjernede noder
+        int antallFjernet = 0;
+
+        // Fjerner alle noder med aktuell verdi
+        while (fjern(verdi)) {
+            antallFjernet++; // Øker teller
+        }
+        return antallFjernet; // Returnerer antall fjernede noder
+    }
+
+    public void nullstill() {
+        // Sjekker om treet ikke er tomt, så nullstill med hjelpemetode
+        if (!tom()) nullstill(rot);
+        rot = null; // Rot settes til null
+        antall = 0; // Antall noder settes til 0
+    }
+
+    // Hjelpemetode for å nullstille noder
+    private void nullstill(Node<T> p) {
+        // Nullstill venstre subtre
+        if (p.venstre != null) {
+            nullstill(p.venstre); // Kaller seg selv, venstre subtre nullstilles
+            p.venstre = null; // Pekeren til venstre barn nullstilles
+        }
+        // Nullstill høyre subtre
+        if (p.høyre != null) {
+            nullstill(p.høyre); // Kaller seg selv, høyre subtre nullstilles
+            p.høyre = null; // Pekeren til høyre barn nullstilles
+        }
+        p.verdi = null; // Nullstiller verdien
+        p.forelder = null; // Nullstiller pekeren til forelderen
+    }
+}
