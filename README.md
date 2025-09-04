@@ -1,5 +1,5 @@
 # Algoritmer og datastrukturer - Oblig 3
-Dette er tredje obligatoriske oppgave i faget Algoritmer og datastrukturer. Den ble levert via Github classroom, og er derfor bare kopiert hit. Prosjektstrukturen og klasseskjellettet ble levert av universitetet. Ellers er kode som er skrevet under // Oppgave x skrevet av meg.
+Dette er tredje obligatoriske oppgave i faget Algoritmer og datastrukturer. Den ble levert via Github classroom, og er derfor bare kopiert hit. Prosjektstrukturen og klasseskjellettet ble levert av universitetet. Det opprinnelige prosjektet er i tillegg basert på to grensesnitt; Beholder.java og Oppgave.java. Dette har jeg ikke tatt dette med i denne mappen, da disse grensenittene ble levert av universitetet. Ellers er kode som er skrevet under // Oppgave x skrevet av meg.
 
 ## Oppgave 1
 I oppgave 1 har jeg laget en metode som legger inn en verdi på rett plass i treet. Den starter i roten og søker nedover i treet (med en while-løkke), ved å sammenligne verdien som skal legges inn med verdien i eksisterende noder. Hvis verdien er mindre, går den til venstre, ellers går den til høyre. Når riktig plass er funnet, opprettes en ny node. Hvis treet er tomt, blir den nye noden roten. Ellers blir plassen bestemt i forhold til om verdien er mindre eller større eller lik verdien til foreldrenoden.
